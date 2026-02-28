@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Laptop Price Predictor</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>💻 Laptop Price Predictor</h1>
+        <form id="predictionForm">
+          <div class="form-group">
+            <label>RAM (GB)</label>
+            <input type="number" name="ram" min="1" max="128" required />
+          </div>
+
+          <div class="form-group">
+            <label>Weight (kg)</label>
+            <input
+              type="number"
+              name="weight"
+              step="0.1"
+              min="0.5"
+              max="5"
+              required
+            />
+          </div>
+
+          <div class="form-group checkbox">
+            <label
+              ><input type="checkbox" name="touchscreen" /> Touchscreen</label
+            >
+            <label><input type="checkbox" name="ips" /> IPS Display</label>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Company</label>
+              <select id="company" required onchange="updateCompany()">
+                <option value="">Select Company</option>
+                <option value="acer">Acer</option>
+                <option value="apple">Apple</option>
+                <option value="asus">ASUS</option>
+                <option value="dell">Dell</option>
+                <option value="hp">HP</option>
+                <option value="lenovo">Lenovo</option>
+                <option value="msi">MSI</option>
+                <option value="toshiba">Toshiba</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Type</label>
+              <select id="type" required onchange="updateType()">
+                <option value="">Select Type</option>
+                <option value="2in1">2 in 1 Convertible</option>
+                <option value="gaming">Gaming</option>
+                <option value="netbook">Netbook</option>
+                <option value="notebook">Notebook</option>
+                <option value="ultrabook">Ultrabook</option>
+                <option value="workstation">Workstation</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Operating System</label>
+              <select id="os" required onchange="updateOS()">
+                <option value="">Select OS</option>
+                <option value="windows">Windows</option>
+                <option value="mac">macOS</option>
+                <option value="linux">Linux</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Processor</label>
+              <select id="cpu" required onchange="updateCPU()">
+                <option value="">Select CPU</option>
+                <option value="amd">AMD</option>
+                <option value="i3">Intel Core i3</option>
+                <option value="i5">Intel Core i5</option>
+                <option value="i7">Intel Core i7</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Graphics Card</label>
+            <select id="gpu" required onchange="updateGPU()">
+              <option value="">Select GPU</option>
+              <option value="amd">AMD</option>
+              <option value="intel">Intel</option>
+              <option value="nvidia">NVIDIA</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn">Predict Price</button>
+        </form>
+
+        <div id="result" class="result hidden">
+          <h2>Predicted Price</h2>
+          <p class="price" id="priceOutput">$0</p>
+        </div>
+
+        <div id="error" class="error hidden"></div>
+      </div>
+    </div>
+
+    <script>
+      // Initialize all one-hot encoded fields
+      function initializeFields() {
+        document
+          .querySelectorAll(
+            'input[name^="company_"], input[name^="type_"], input[name^="os_"], input[name^="cpu_"], input[name^="gpu_"]',
+          )
+          .forEach((input) => {
+            input.value = "0";
+          });
+      }
+
+      function updateCompany() {
+        const val = document.getElementById("company").value;
+        [
+          "acer",
+          "apple",
+          "asus",
+          "dell",
+          "hp",
+          "lenovo",
+          "msi",
+          "other",
+          "toshiba",
+        ].forEach((c) => {
+          const input =
+            document.querySelector(`input[name="company_${c}"]`) ||
+            createHiddenInput(`company_${c}`, c === val ? "1" : "0");
+          input.value = c === val ? "1" : "0";
+        });
+      }
+
+      function updateType() {
+        const val = document.getElementById("type").value;
+        const types = {
+          "2in1": "type_2in1",
+          gaming: "type_gaming",
+          netbook: "type_netbook",
+          notebook: "type_notebook",
+          ultrabook: "type_ultrabook",
+          workstation: "type_workstation",
+        };
+        Object.entries(types).forEach(([key, name]) => {
+          const input =
+            document.querySelector(`input[name="${name}"]`) ||
+            createHiddenInput(name, key === val ? "1" : "0");
+          input.value = key === val ? "1" : "0";
+        });
+      }
+
+      function updateOS() {
+        const val = document.getElementById("os").value;
+        const osMap = {
+          windows: "os_windows",
+          mac: "os_mac",
+          linux: "os_linux",
+          other: "os_other",
+        };
+        Object.entries(osMap).forEach(([key, name]) => {
+          const input =
+            document.querySelector(`input[name="${name}"]`) ||
+            createHiddenInput(name, key === val ? "1" : "0");
+          input.value = key === val ? "1" : "0";
+        });
+      }
+
+      function updateCPU() {
+        const val = document.getElementById("cpu").value;
+        const cpuMap = {
+          amd: "cpu_amd",
+          i3: "cpu_i3",
+          i5: "cpu_i5",
+          i7: "cpu_i7",
+          other: "cpu_other",
+        };
+        Object.entries(cpuMap).forEach(([key, name]) => {
+          const input =
+            document.querySelector(`input[name="${name}"]`) ||
+            createHiddenInput(name, key === val ? "1" : "0");
+          input.value = key === val ? "1" : "0";
+        });
+      }
+
+      function updateGPU() {
+        const val = document.getElementById("gpu").value;
+        const gpuMap = {
+          amd: "gpu_amd",
+          intel: "gpu_intel",
+          nvidia: "gpu_nvidia",
+        };
+        Object.entries(gpuMap).forEach(([key, name]) => {
+          const input =
+            document.querySelector(`input[name="${name}"]`) ||
+            createHiddenInput(name, key === val ? "1" : "0");
+          input.value = key === val ? "1" : "0";
+        });
+      }
+
+      function createHiddenInput(name, value) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = value;
+        document.getElementById("predictionForm").appendChild(input);
+        return input;
+      }
+
+      // Gather all form data
+      function gatherData() {
+        updateCompany();
+        updateType();
+        updateOS();
+        updateCPU();
+        updateGPU();
+
+        const formData = new FormData(
+          document.getElementById("predictionForm"),
+        );
+        const data = Object.fromEntries(formData);
+        data.touchscreen = document.querySelector('input[name="touchscreen"]')
+          .checked
+          ? 1
+          : 0;
+        data.ips = document.querySelector('input[name="ips"]').checked ? 1 : 0;
+        return data;
+      }
+
+      document
+        .getElementById("predictionForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          document.getElementById("error").classList.add("hidden");
+          document.getElementById("result").classList.add("hidden");
+
+          try {
+            const data = gatherData();
+            const response = await fetch("/predict", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+
+            if (!response.ok) throw new Error("Prediction failed");
+
+            const result = await response.json();
+            document.getElementById("priceOutput").textContent =
+              "$" + result.price.toLocaleString();
+            document.getElementById("result").classList.remove("hidden");
+          } catch (error) {
+            document.getElementById("error").textContent =
+              "Error: " + error.message;
+            document.getElementById("error").classList.remove("hidden");
+          }
+        });
+
+      // Initialize hidden inputs on page load
+      window.addEventListener("load", () => {
+        [
+          "company_acer",
+          "company_apple",
+          "company_asus",
+          "company_dell",
+          "company_hp",
+          "company_lenovo",
+          "company_msi",
+          "company_other",
+          "company_toshiba",
+          "type_2in1",
+          "type_gaming",
+          "type_netbook",
+          "type_notebook",
+          "type_ultrabook",
+          "type_workstation",
+          "os_linux",
+          "os_mac",
+          "os_other",
+          "os_windows",
+          "cpu_amd",
+          "cpu_i3",
+          "cpu_i5",
+          "cpu_i7",
+          "cpu_other",
+          "gpu_amd",
+          "gpu_intel",
+          "gpu_nvidia",
+        ].forEach((name) => createHiddenInput(name, "0"));
+      });
+    </script>
+  </body>
+</html>
